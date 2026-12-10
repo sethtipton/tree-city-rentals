@@ -16,7 +16,8 @@ if (import.meta.env.BASE_URL === '/') {
 const container = document.getElementById('root');
 const initialListings = readPublicListingSnapshot(document);
 const app = <StrictMode><App initialListings={initialListings} /></StrictMode>;
-if (initialListings !== null && container.hasAttribute('data-prerendered-public')) {
+const agentRoute = new URLSearchParams(location.search).has('agent') || sessionStorage.getItem('tree-city-agent-consent');
+if (!agentRoute && initialListings !== null && container.hasAttribute('data-prerendered-public')) {
   hydrateRoot(container, app);
 } else {
   createRoot(container).render(app);

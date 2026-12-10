@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useState } from "react";
 import "./App.css";
+import { AgentConnection } from "./components/AgentConnection";
 import { AppLoadBoundary } from "./components/AppLoadBoundary";
 import { PublicSite } from "./components/PublicListings";
 import { LandingPage } from "./components/LandingPage";
@@ -33,6 +34,10 @@ export default function App({ initialListings = null }) {
   }, [session, initialListings]);
   if (!isSupabaseConfigured) return <LandingPage onSignIn={signInWithGoogle} setupMissing />;
   const loading = <main className="app-boot-screen"><p role="status">Loading…</p></main>;
+  if (typeof window !== "undefined" && (new URLSearchParams(window.location.search).has("agent") ||
+    sessionStorage.getItem("tree-city-agent-consent"))) {
+    return <AgentConnection session={session} />;
+  }
   if (session === undefined && initialListings !== null && !isMaintenanceRoute()) return <PublicSite listings={listings} busy={false} error={error} onSignIn={signInWithGoogle} />;
   if (session === undefined) return loading;
   if (session || isMaintenanceRoute()) return <AppLoadBoundary><Suspense fallback={loading}><WorkspaceApp session={session} /></Suspense></AppLoadBoundary>;

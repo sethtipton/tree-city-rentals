@@ -1048,3 +1048,33 @@ The result is still a practical rental-management application, but the architect
 The build uses the existing `VITE_SUPABASE_URL` and `VITE_SUPABASE_ANON_KEY`. Optional `VITE_PUBLIC_SITE_URL` sets the production HTTPS origin (default `https://treecityrentals.com/`); it is separate from maintenance QR destinations. A public API failure stops the build rather than publishing empty listing pages.
 
 After editing or publishing rental listings, rerun the GitHub Pages deployment to refresh crawler-facing HTML and social previews. Browser content continues to refresh from Supabase. Verify that the homepage, each published property and unit URL, `/sitemap.xml`, and `/robots.txt` return HTTP 200 after deployment. Public listing routes must contain their page content and matching canonical URL in the initial HTML.
+
+## Connect a personal agent
+
+In ChatGPT's custom MCP server setup, choose OAuth and enter
+`https://gholbnyvijfyqdwqgjan.supabase.co/functions/v1/tree-city-agent`.
+Use automatic client registration. For clients using a predefined public OAuth
+client, use `tree-city-chatgpt` with the ChatGPT callback and PKCE (no secret).
+Complete Google sign-in and approve read access. Each person links their own
+Tree City account. Select the connection in Dot if the client makes it available.
+For Codex CLI, register the same URL with `codex mcp add tree-city --url URL`
+and run `codex mcp login tree-city`.
+
+The tools list accessible homes and units, tasks and milestones, and materials
+to shop for or collect. Item tools default to approved, unarchived work. They
+accept a property ID and status. Follow next_offset until null for complete lists.
+To revoke all connections for your account, open
+https://treecityrentals.com/?agent=manage and select **Disconnect all agents**.
+Access credentials last one hour. Refresh credentials rotate and expire after
+30 days of inactivity. Membership is checked on every read.
+
+### Deployment and rollback
+
+Apply migration 20261210010000 to the linked project before pushing the
+application commit. For a rollback, first disable the live endpoint with
+`supabase functions delete tree-city-agent --project-ref gholbnyvijfyqdwqgjan`.
+Revert the integration commit with `git revert` and push main to republish the
+previous website. The additive database objects can remain dormant. For full
+removal, save `supabase/operations/remove_agent_access.sql` before reverting,
+run it via `supabase db query --linked --file <saved-file>`, then mark only that
+migration reverted with `supabase migration repair 20261210010000 --status reverted --linked`.

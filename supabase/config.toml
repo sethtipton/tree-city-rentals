@@ -15,3 +15,7 @@ verify_jwt = false
 
 [functions.deliver-listing-inquiries]
 verify_jwt = false
+
+[functions.tree-city-agent]
+# The MCP endpoint verifies its own opaque OAuth credentials.
+verify_jwt = false
