@@ -1060,7 +1060,7 @@ Tree City account. Select the connection in Dot if the client makes it available
 For Codex CLI, register the same URL with `codex mcp add tree-city --url URL`
 and run `codex mcp login tree-city`.
 
-The tools list accessible homes and units, tasks and milestones, and materials
+The tools use each person’s My homepage selection for all reads. They list those homes and units, tasks and milestones, and materials
 to shop for or collect. Item tools default to approved, unarchived work. They
 accept a property ID and status. Follow next_offset until null for complete lists.
 To revoke all connections for your account, open

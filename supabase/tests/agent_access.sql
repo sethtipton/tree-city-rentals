@@ -23,6 +23,18 @@ begin
     (w,b,'Second','task',null,'approved'),(w,a,'Finished','task',null,'done');
   result := public.read_tree_city_agent(t,'list_tasks','approved',null,null,0);
   if jsonb_array_length(result->'items') <> 2 then raise exception 'Owner scope failed'; end if;
+  insert into public.user_property_preferences(user_id,workspace_id,property_id,is_visible_on_home)
+    values(owner_id,w,a,false),(member_id,w,b,true);
+  result := public.read_tree_city_agent(t,'list_properties','approved',null,null,0);
+  if jsonb_array_length(result->'items') is distinct from 1 or result#>>'{items,0,name}' is distinct from 'B'
+    then raise exception 'Owner homepage properties failed'; end if;
+  result := public.read_tree_city_agent(t,'list_tasks','approved',null,a,0);
+  if result->'items' is distinct from '[]'::jsonb then raise exception 'Hidden task requested by property ID'; end if;
+  result := public.read_tree_city_agent(t,'list_materials','approved',null,null,0);
+  if result->'items' is distinct from '[]'::jsonb then raise exception 'Hidden material included'; end if;
+  update public.user_property_preferences set is_visible_on_home=true where user_id=owner_id and property_id=a;
+  result := public.read_tree_city_agent(t,'list_materials','approved',null,null,0);
+  if result#>>'{items,0,title}' is distinct from 'Buy' then raise exception 'Re-enabled home missing'; end if;
   result := public.read_tree_city_agent(m,'list_tasks','approved',null,null,0);
   if jsonb_array_length(result->'items') <> 1 or result#>>'{items,0,title}' <> 'First' then raise exception 'Member scope failed'; end if;
   result := public.read_tree_city_agent(m,'list_materials','approved','shopping',null,0);

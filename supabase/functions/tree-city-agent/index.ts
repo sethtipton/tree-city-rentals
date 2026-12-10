@@ -130,7 +130,7 @@ const filters = {
   },
 };
 const tools = [
-  ["list_properties", "List accessible homes and units.", paging],
+  ["list_properties", "List the homes and units included on your Tree City homepage.", paging],
   [
     "list_tasks",
     "List current tasks and milestones in saved order. Defaults to approved work.",

@@ -70,7 +70,7 @@ export function AgentConnection({ session }) {
         <p>
           {manage
             ? "Disconnect every agent linked to your Tree City account."
-            : "Allow read-only access to the homes, units, tasks, and materials you can see, including item notes."}
+            : "Allow read-only access to the homes on your homepage and their units, tasks, and materials, including item notes."}
         </p>
         {session && <p>Signed in as {session.user.email}</p>}
         <button disabled={busy || session === undefined} onClick={act}>
