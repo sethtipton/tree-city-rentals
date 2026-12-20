@@ -2,6 +2,7 @@ import { MilestoneFields } from "./MilestoneFields";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
 import { Flag, MoreHorizontal, Archive, ArrowDown, ArrowUp, Check, ChevronDown, GripVertical, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
+import { isHeic } from "../lib/media";
 import { STATUS_LABELS } from "../lib/seed";
 
 export function ItemColumn({
@@ -517,7 +518,7 @@ export function EditableItem({ item, editRequest = 0, onEditingChange, onSave, o
             id={attachmentId}
             name={`attachments-${item.id}`}
             type="file"
-            accept="image/*,audio/*"
+            accept="image/*,.heic,.heif,audio/*"
             multiple
             onChange={(event) => {
               onUpload(item, event.target.files, "file");
@@ -557,6 +558,11 @@ function AttachmentPreview({ attachment, url, onOpenPhoto }) {
   const isImage = attachment.mime_type?.startsWith("image/");
   const isAudio = attachment.mime_type?.startsWith("audio/");
 
+  if (url && isHeic(attachment.file_name, attachment.mime_type)) {
+    const downloadUrl = new URL(url);
+    downloadUrl.searchParams.set("download", attachment.file_name);
+    return <a href={downloadUrl.href} download={attachment.file_name}>Download {attachment.file_name}</a>;
+  }
   if (isImage && url) return <button className="attachment-image-button" type="button" onClick={onOpenPhoto} aria-label={`View photo ${attachment.file_name}`}><img src={url} alt="" loading="lazy" /></button>;
   if (isAudio && url) return <audio src={url} controls aria-label={`Audio attachment: ${attachment.file_name}`} />;
   return <span>{attachment.file_name}</span>;

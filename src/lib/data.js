@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { isHeic } from "./media";
 import { WORKSPACE_NAME } from "./seed";
 import { loadReleasedPublicListings } from "./publicRelease";
 
@@ -285,6 +286,11 @@ export async function uploadAttachment({ workspaceId, propertyId, unitId, itemId
   if (!(file instanceof File)) throw new Error("Choose a photo or audio file before uploading.");
   if (file.size === 0) throw new Error(`"${file.name || "Selected file"}" is empty. Please capture or choose it again.`);
   if (file.size > 50 * 1024 * 1024) throw new Error(`"${file.name || "Selected file"}" is larger than the 50 MB attachment limit.`);
+
+  // Multipart uploads use the File's MIME type. The bucket accepts image/heic.
+  if (isHeic(file.name, file.type) && file.type !== "image/heic") {
+    file = new File([file], file.name, { type: "image/heic", lastModified: file.lastModified });
+  }
 
   const fallbackName = `attachment-${Date.now()}${getFileExtension(file.type)}`;
   const originalName = file.name || fallbackName;

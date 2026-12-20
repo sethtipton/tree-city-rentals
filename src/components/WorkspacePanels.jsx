@@ -1,7 +1,7 @@
 import { MilestoneFields } from "./MilestoneFields";
 import { useEffect, useState } from "react";
 import { ChevronDown, CirclePlus, ImagePlus, Info, Mic, Plus, Search, Wrench, X } from "lucide-react";
-import { formatBytes, formatDuration } from "../lib/media";
+import { formatBytes, formatDuration, isHeic } from "../lib/media";
 import { STATUS_LABELS } from "../lib/seed";
 
 export function ScopeSelector({
@@ -217,7 +217,7 @@ export function QuickAddPanel({
     : "What needs to be done?";
 
   useEffect(() => {
-    if (!imageFile?.type?.startsWith("image/")) {
+    if (!imageFile?.type?.startsWith("image/") || isHeic(imageFile.name, imageFile.type)) {
       setImagePreviewUrl("");
       return undefined;
     }
@@ -360,7 +360,7 @@ export function QuickAddPanel({
               id={`${panelId}-image`}
               name="image"
               type="file"
-              accept="image/*"
+              accept="image/*,.heic,.heif"
               capture="environment"
               onChange={(event) => {
                 setAttachmentFailure(null);

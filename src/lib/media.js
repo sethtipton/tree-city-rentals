@@ -1,5 +1,10 @@
+export function isHeic(name, type) {
+  return /^image\/hei[cf](-sequence)?$/i.test(type) ||
+    ((!type || type === "application/octet-stream") && /\.hei[cf]$/i.test(name));
+}
+
 export function getAttachmentKind(file, fallback = "file") {
-  if (file.type.startsWith("image/")) return "photo";
+  if (file.type.startsWith("image/") || isHeic(file.name, file.type)) return "photo";
   if (file.type.startsWith("audio/")) return "audio";
   return fallback;
 }
