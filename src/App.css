@@ -2934,33 +2934,83 @@
     background: transparent;
   }
 
-  .attachment-preview-dialog {
+  .item-main.with-photos {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: start;
+    gap: var(--space-4);
+  }
+
+  .task-photo {
     position: relative;
-    width: min(calc(100% - (var(--space-9) * 2)), 72rem);
-    height: min(calc(100% - (var(--space-9) * 2)), 52rem);
-    padding: var(--space-7);
+    width: 3.5rem;
+    height: 2.75rem;
+    overflow: hidden;
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    & img { width: 100%; height: 100%; object-fit: cover; }
+
+    & span {
+      position: absolute;
+      inset: auto 0 0 auto;
+      padding: 0.125rem 0.25rem;
+      border-start-start-radius: var(--radius-control);
+      background: rgb(0 0 0 / 78%);
+      color: white;
+      font-size: var(--font-size-xs);
+    }
+  }
+
+  .attachment-preview-dialog {
+    position: fixed;
+    inset: 0;
+    margin: auto;
+    width: min(94vw, 72rem);
+    height: min(94dvh, 52rem);
+    padding: var(--space-4);
     border: 1px solid var(--color-border);
     border-radius: var(--radius-panel);
     background: var(--color-surface);
+    color: var(--color-text);
     box-shadow: var(--shadow-raised);
+
+    &[open] {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-3);
+    }
 
     &::backdrop { background: rgb(0 0 0 / 70%); }
 
-    & img {
-      display: block;
-      width: 100%;
-      height: 100%;
-      object-fit: contain;
+    & header, & footer {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
     }
 
-    & .dialog-close {
-      position: absolute;
-      z-index: 1;
-      inset-block-start: var(--space-5);
-      inset-inline-end: var(--space-5);
-      color: var(--color-text);
-      background: var(--color-surface-raised);
+    & header span {
+      margin-inline-end: auto;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
+
+    & footer { justify-content: center; }
+    & .danger-icon-button { margin-inline-start: auto; }
+    & .dialog-close { color: var(--color-text); background: var(--color-surface-raised); }
+
+    & .attachment-preview-body {
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      overflow: auto;
+      overflow-wrap: anywhere;
+      grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+    }
+
+    & img { width: 100%; height: 100%; object-fit: contain; }
   }
 
   :where(.attachment, .recording-card) audio {

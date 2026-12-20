@@ -1,7 +1,8 @@
+import { usePhotoPreview } from "../hooks/usePhotoPreview";
 import { MilestoneFields } from "./MilestoneFields";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { flushSync } from "react-dom";
-import { Flag, MoreHorizontal, Archive, ArrowDown, ArrowUp, Check, ChevronDown, GripVertical, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
+import { ChevronLeft, ChevronRight, Flag, MoreHorizontal, Archive, ArrowDown, ArrowUp, Check, ChevronDown, GripVertical, Paperclip, Pencil, Plus, Trash2, X } from "lucide-react";
 import { isHeic } from "../lib/media";
 import { STATUS_LABELS } from "../lib/seed";
 
@@ -251,6 +252,10 @@ function ItemCard({
   const [editRequest, setEditRequest] = useState(0);
   const [isEditing, setIsEditing] = useState(false);
   const itemTypeClass = item.kind === "material" ? `material-${item.material_type}` : "work-task";
+  const attachments = item.attachments || [];
+  const inlinePhotos = !compact && item.kind === "task" && !isEditing;
+  const photos = inlinePhotos ? attachments.filter(isPhoto) : [];
+  const otherFiles = photos.length ? attachments.filter(file => !isPhoto(file)) : attachments;
 
   return (
     <li
@@ -265,15 +270,17 @@ function ItemCard({
       onDragEnd={canReorder ? onDragEnd : undefined}
     >
       {item.kind === "milestone" ? <MilestoneContent item={item} onSave={onItemChange} onDelete={onDelete} onStatus={onStatus} canReorder={canReorder} canMoveUp={canMoveUp} canMoveDown={canMoveDown} onMoveUp={onMoveUp} onMoveDown={onMoveDown} dragProps={{ onPointerDown: onPointerDragStart, onPointerMove: onPointerDragMove, onPointerUp: onPointerDragEnd, onPointerCancel: onPointerDragCancel }} /> : <>
-      <div className="item-main">
+      <div className={photos.length ? "item-main with-photos" : "item-main"}>
         <EditableItem
           item={item}
+          showAttachmentCount={!photos.length}
           editRequest={editRequest}
           onEditingChange={setIsEditing}
           onSave={onItemChange}
           onUpload={onUpload}
           onToggleCompletion={() => onStatus(item, item.status === "done" ? "approved" : "done")}
         />
+        {photos.length > 0 && <TaskPhotos photos={photos} mediaUrls={mediaUrls} onDelete={onDeleteAttachment} />}
       </div>
       {!compact && (
         <ItemActions
@@ -294,7 +301,7 @@ function ItemCard({
           onPointerDragCancel={onPointerDragCancel}
         />
       )}
-      {!compact && <AttachmentList attachments={item.attachments} mediaUrls={mediaUrls} onDelete={onDeleteAttachment} />}
+      {!compact && <AttachmentList attachments={otherFiles} mediaUrls={mediaUrls} onDelete={onDeleteAttachment} />}
       </>}
     </li>
   );
@@ -395,7 +402,7 @@ function ItemActions({ item, isEditing, onEdit, onStatus, onDelete, onArchive, c
   );
 }
 
-export function EditableItem({ item, editRequest = 0, onEditingChange, onSave, onUpload, onToggleCompletion, showInlineEdit = false }) {
+export function EditableItem({ item, showAttachmentCount = true, editRequest = 0, onEditingChange, onSave, onUpload, onToggleCompletion, showInlineEdit = false }) {
   const [draft, setDraft] = useState(() => getItemEditDraft(item));
   const [isEditing, setIsEditing] = useState(false);
 
@@ -451,7 +458,7 @@ export function EditableItem({ item, editRequest = 0, onEditingChange, onSave, o
           <div className="item-title-content">
             <h3>{item.title}</h3>
             {item.note && <p>{item.note}</p>}
-            {(item.attachments?.length || 0) > 0 && <span className="item-attachment-count"><Paperclip size={14} aria-hidden="true" /> {item.attachments.length} attachment{item.attachments.length === 1 ? "" : "s"}</span>}
+            {showAttachmentCount && (item.attachments?.length || 0) > 0 && <span className="item-attachment-count"><Paperclip size={14} aria-hidden="true" /> {item.attachments.length} attachment{item.attachments.length === 1 ? "" : "s"}</span>}
           </div>
           {showInlineEdit && (
             <button className="icon-button edit-title-button" type="button" onClick={beginEdit} aria-label={`Edit ${item.title}`}>
@@ -535,6 +542,36 @@ export function EditableItem({ item, editRequest = 0, onEditingChange, onSave, o
   );
 }
 
+function isPhoto(file) {
+  return file.mime_type?.startsWith("image/") || isHeic(file.file_name, file.mime_type);
+}
+
+function TaskPhotos({ photos, mediaUrls = {}, onDelete }) {
+  const [selected, setSelected] = useState(null);
+  const first = photos[0];
+  const thumbnail = usePhotoPreview(first, mediaUrls[first.storage_path]);
+  const index = photos.findIndex(photo => photo.id === selected);
+  return (
+    <>
+      <button type="button" className="attachment-image-button task-photo" onClick={() => setSelected(first.id)}
+        aria-label={photos.length > 1 ? `View ${photos.length} photos` : `View photo ${first.file_name}`}>
+        {thumbnail.src
+          ? <img src={thumbnail.src} alt="" loading="lazy" draggable={false} />
+          : <Paperclip size={18} aria-hidden="true" />}
+        {photos.length > 1 && <span>+{photos.length - 1}</span>}
+      </button>
+      {index >= 0 && <PhotoPreviewDialog attachment={photos[index]} thumbnail={index === 0 ? thumbnail : undefined} url={mediaUrls[photos[index].storage_path]}
+        onClose={() => setSelected(null)} onDelete={onDelete}>
+        {photos.length > 1 && <>
+          <button className="icon-button" type="button" aria-label="Previous photo" onClick={() => setSelected(photos.at(index - 1).id)}><ChevronLeft /></button>
+          <span aria-live="polite">{index + 1} / {photos.length}</span>
+          <button className="icon-button" type="button" aria-label="Next photo" onClick={() => setSelected(photos[(index + 1) % photos.length].id)}><ChevronRight /></button>
+        </>}
+      </PhotoPreviewDialog>}
+    </>
+  );
+}
+
 export function AttachmentList({ attachments = [], mediaUrls = {}, onDelete }) {
   const [selectedPhoto, setSelectedPhoto] = useState(null);
   if (attachments.length === 0) return null;
@@ -549,7 +586,7 @@ export function AttachmentList({ attachments = [], mediaUrls = {}, onDelete }) {
           </li>
         ))}
       </ul>
-      <PhotoPreviewDialog attachment={selectedPhoto} url={selectedPhoto ? mediaUrls[selectedPhoto.storage_path] : ""} onClose={() => setSelectedPhoto(null)} />
+      {selectedPhoto && <PhotoPreviewDialog attachment={selectedPhoto} url={mediaUrls[selectedPhoto.storage_path]} onClose={() => setSelectedPhoto(null)} />}
     </>
   );
 }
@@ -560,7 +597,7 @@ function AttachmentPreview({ attachment, url, onOpenPhoto }) {
 
   if (url && isHeic(attachment.file_name, attachment.mime_type)) {
     const downloadUrl = new URL(url);
-    downloadUrl.searchParams.set("download", attachment.file_name);
+    if (downloadUrl.protocol !== "blob:") downloadUrl.searchParams.set("download", attachment.file_name);
     return <a href={downloadUrl.href} download={attachment.file_name}>Download {attachment.file_name}</a>;
   }
   if (isImage && url) return <button className="attachment-image-button" type="button" onClick={onOpenPhoto} aria-label={`View photo ${attachment.file_name}`}><img src={url} alt="" loading="lazy" /></button>;
@@ -568,20 +605,35 @@ function AttachmentPreview({ attachment, url, onOpenPhoto }) {
   return <span>{attachment.file_name}</span>;
 }
 
-function PhotoPreviewDialog({ attachment, url, onClose }) {
+function PhotoPreviewDialog({ attachment, url, thumbnail, onClose, onDelete, children }) {
   const dialogRef = useRef(null);
-
   useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return undefined;
-    if (attachment && !dialog.open) dialog.showModal();
-    if (!attachment && dialog.open) dialog.close();
-    const handleClose = () => onClose();
-    dialog.addEventListener("close", handleClose);
-    return () => dialog.removeEventListener("close", handleClose);
-  }, [attachment, onClose]);
+    dialogRef.current.showModal();
+  }, []);
 
-  return <dialog ref={dialogRef} className="attachment-preview-dialog" closedby="any" aria-label={attachment ? `Photo preview: ${attachment.file_name}` : "Photo preview"}><button className="dialog-close" type="button" onClick={() => dialogRef.current?.close()} aria-label="Close photo preview"><X size={20} aria-hidden="true" /></button>{attachment && url && <img src={url} alt={attachment.file_name} />}</dialog>;
+  const heic = isHeic(attachment.file_name, attachment.mime_type);
+  const preview = usePhotoPreview(attachment, thumbnail === undefined ? url : null);
+  const { src, loading } = thumbnail ?? preview;
+  return (
+    <dialog ref={dialogRef} className="attachment-preview-dialog" closedby="any"
+      aria-label={`Photo preview: ${attachment.file_name}`} onClose={onClose}>
+      <header>
+        <span>{attachment.file_name}</span>
+        <button className="dialog-close" type="button" onClick={() => dialogRef.current.close()} aria-label="Close photo preview"><X size={20} /></button>
+      </header>
+      <div className="attachment-preview-body">
+        {src ? <img src={src} alt={attachment.file_name} draggable={false} />
+          : <span>{loading ? "Preparing preview…" : "Preview unavailable"}</span>}
+      </div>
+      {heic && url && <AttachmentPreview attachment={attachment} url={url} />}
+      {(children || onDelete) && <footer>
+        {children}
+        {onDelete && <button type="button" className="icon-button danger-icon-button"
+          aria-label={`Remove attachment ${attachment.file_name}`}
+          onClick={() => { dialogRef.current.close(); onDelete(attachment); }}><Trash2 size={18} /></button>}
+      </footer>}
+    </dialog>
+  );
 }
 
 function getItemEditDraft(item) {
